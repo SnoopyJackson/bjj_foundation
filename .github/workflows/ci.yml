@@ -9,7 +9,12 @@ on:
     # Run daily at 00:00 UTC
     - cron: '0 0 * * *'
   # Allow manual runs from the Actions UI
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      full_refresh:
+        description: 'Re-fetch every video (all channels), not only the new ones'
+        type: boolean
+        default: false
 
 jobs:
   build:
@@ -51,7 +56,11 @@ jobs:
         env:
           YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
         run: |
-          python youtube_scraper.py
+          if [ "${{ inputs.full_refresh }}" = "true" ]; then
+            python youtube_scraper.py --full --target all
+          else
+            python youtube_scraper.py
+          fi
 
       - name: Run BJJ video classification
         run: |
@@ -61,6 +70,6 @@ jobs:
         run: |
           git config --local user.email "github-actions[bot]@users.noreply.github.com"
           git config --local user.name "github-actions[bot]"
-          git add bjj_videos_simple.json bjj_simple_processed.json fight_simple.json
+          git add bjj_videos_simple.json bjj_simple_processed.json fight_simple.json channel_ids.json
           git diff --staged --quiet || git commit -m "Auto-update: BJJ videos scraped and classified [skip ci]"
           git push

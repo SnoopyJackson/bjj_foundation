@@ -1373,7 +1373,7 @@ def process_bjj_videos(input_file: str = 'bjj_videos_simple.json',
         # Write output file
         print(f"\nWriting results to {output_file}...")
         with open(output_file, 'w', encoding='utf-8') as f:
-            json.dump(processed_videos, f, indent=2, ensure_ascii=False)
+            json.dump(processed_videos, f, ensure_ascii=False, separators=(',', ':'))
         
         # Print statistics
         print("\n" + "="*60)

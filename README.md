@@ -105,10 +105,14 @@ pip install google-api-python-client
 
 ### Step 3: Configure API Key
 
-Open `youtube_scraper.py` and add your API key:
+Set the `YOUTUBE_API_KEY` environment variable:
 
-```python
-API_KEY = 'your_actual_api_key_here'
+```bash
+# macOS / Linux
+export YOUTUBE_API_KEY=your_actual_api_key_here
+
+# Windows PowerShell
+$env:YOUTUBE_API_KEY = "your_actual_api_key_here"
 ```
 
 ## 📖 Usage
@@ -119,10 +123,26 @@ API_KEY = 'your_actual_api_key_here'
 python youtube_scraper.py
 ```
 
-This will:
-- Fetch videos from all configured channels
-- Generate `bjj_videos.json` (complete data)
-- Generate `bjj_videos_simple.json` (simplified data)
+By default this fetches **only new videos** and adds them to `bjj_videos_simple.json`
+(technique channels) or `fight_simple.json` (fight channels). Which set is scraped
+depends on the day of the week.
+
+To re-fetch everything, which also updates view counts and titles and drops deleted
+videos:
+
+```bash
+python youtube_scraper.py --full --target all
+```
+
+To keep the site fast, descriptions are cut to 300 characters
+(`MAX_DESCRIPTION_CHARS`), so search only matches that part.
+
+`--target` accepts `auto` (default), `technique`, `fight` or `all`. A full refresh of
+the technique channels also writes `bjj_videos.json` (complete data). If a channel
+fails during a full refresh, its existing entries are kept.
+
+On GitHub, a full refresh is run from **Actions → CI → Run workflow** with
+**full_refresh** ticked.
 
 **Default Channels:**
 - @TarikBJJ
@@ -168,15 +188,16 @@ file:///path/to/bjj_foundation/index.html
 ### YouTube Data API Quota
 
 - **Daily Quota:** 10,000 units
-- **Search Request:** ~1 unit
+- **Channel Lookup by Handle:** 1 unit (once per channel, then cached in `channel_ids.json`)
+- **Search Request:** 100 units (only if the handle lookup finds nothing)
 - **Playlist Items:** ~1 unit
 - **Video Details:** ~1 unit
 
-**Example:** Fetching 500 videos from 6 channels ≈ 3,000-4,000 units
+A daily run costs a few units per channel. A full refresh costs about 2 units per 50 videos.
 
 ### Quota Management
 
-- The script fetches up to 500 videos per channel by default
+- The script fetches up to 5,000 videos per technique channel and 20,000 per fight channel
 - Adjust `max_results_per_channel` in `youtube_scraper.py` to manage quota
 - Quota resets daily at midnight Pacific Time
 
